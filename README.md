@@ -10,9 +10,9 @@ Esta versión está **corregida, integrada y desplegada**: frontend, backend y b
 
 | Elemento | Valor |
 | --- | --- |
-| URL de la aplicación | https://8000-i98sn1xdxy2ybq1ii7xwp-e2dfb71a.us5.manus.computer |
-| Documentación interactiva (Swagger) | https://8000-i98sn1xdxy2ybq1ii7xwp-e2dfb71a.us5.manus.computer/docs |
-| Estado del servicio y de la base de datos | https://8000-i98sn1xdxy2ybq1ii7xwp-e2dfb71a.us5.manus.computer/api/health |
+| URL de la aplicación | https://sira-960x.onrender.com |
+| Documentación interactiva (Swagger) | https://sira-960x.onrender.com/docs |
+| Estado del servicio y de la base de datos | https://sira-960x.onrender.com/api/health |
 
 ### Cuentas de prueba
 
@@ -24,7 +24,7 @@ Todos los usuarios sembrados comparten la contraseña **`sira123`**.
 | Aprendiz | `maria.gomez21@sena.edu.co` | `sira123` |
 | También se puede entrar con el número de documento | `20000001` / `20000021` | `sira123` |
 
-> La instancia de demostración corre en un entorno temporal de Manus. Si el enlace deja de responder, la aplicación se levanta de nuevo con `docker compose up -d --build` (ver sección 4) o con `scripts/start.sh`.
+> El despliegue oficial se ejecuta en Render desde la rama `main` del repositorio [Ronaldo1906/SIRA](https://github.com/Ronaldo1906/SIRA). Render puede suspender temporalmente el servicio gratuito por inactividad; al abrir el enlace, espera unos segundos si el servicio está despertando.
 
 ---
 
