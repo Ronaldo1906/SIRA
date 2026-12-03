@@ -1,73 +1,119 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import fondoAuditorio from "../../assets/auditorio.jpg";
+import fondoAuditorio from '../../assets/auditorio.jpg';
+import API from '../../services/api';
+import { getSesion } from '../../services/session';
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const idUsuario = localStorage.getItem('id_usuario') || 1;
-  const [datosPerfil, setDatosPerfil] = useState(null);
+  const sesion = getSesion();
+  const idUsuario = sesion.id_usuario;
+  const [perfil, setPerfil] = useState(null);
+  const [resumen, setResumen] = useState(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    fetch(`http://localhost:8000/usuarios/${idUsuario}/perfil`)
-      .then((res) => res.json())
-      .then((data) => setDatosPerfil(data))
-      .catch((err) => console.error("Error al cargar datos del usuario:", err));
-  }, [idUsuario]);
+    if (!idUsuario) {
+      navigate('/login', { replace: true });
+      return;
+    }
+    let activo = true;
+    (async () => {
+      try {
+        const { data } = await API.get(`/usuarios/${idUsuario}/perfil`);
+        if (!activo) return;
+        setPerfil(data);
+        if (data.rol === 'APRENDIZ') {
+          const rep = await API.get(`/reportes/aprendiz/${idUsuario}`);
+          if (activo) setResumen(rep.data);
+        } else if (data.rol === 'INSTRUCTOR') {
+          const [acts, fichas] = await Promise.all([
+            API.get(`/instructores/${idUsuario}/actividades-avance`),
+            API.get(`/fichas?id_instructor=${idUsuario}`),
+          ]);
+          if (activo) {
+            setResumen({
+              total_actividades: acts.data.length,
+              total_entregas: acts.data.reduce((acc, a) => acc + Number(a.entregas_recibidas || 0), 0),
+              total_fichas: fichas.data.length,
+            });
+          }
+        }
+      } catch (err) {
+        if (activo) setError(err.message);
+      }
+    })();
+    return () => {
+      activo = false;
+    };
+  }, [idUsuario, navigate]);
 
-  // Construcción dinámica de nombre, iniciales y rol desde la base de datos
-  const nombreCompleto = datosPerfil
-    ? `${datosPerfil.nombres} ${datosPerfil.apellidos}`
-    : 'Cargando...';
-
-  const iniciales = datosPerfil
-    ? `${datosPerfil.nombres[0] || ''}${datosPerfil.apellidos[0] || ''}`.toUpperCase()
+  const nombreCompleto = perfil ? `${perfil.nombres} ${perfil.apellidos}` : 'Cargando...';
+  const iniciales = perfil
+    ? `${perfil.nombres?.[0] || ''}${perfil.apellidos?.[0] || ''}`.toUpperCase()
     : '..';
+  const rol = perfil?.rol || sesion.rol;
 
-  const rolUsuario = datosPerfil ? datosPerfil.rol : 'Aprendiz';
-
-  const handleLogout = () => {
+  const cerrarSesion = () => {
     if (window.confirm('¿Seguro que quieres cerrar sesión?')) {
-      localStorage.clear();
-      navigate('/login');
+      ['sira_usuario', 'id_usuario', 'rol', 'usuario', 'token'].forEach((k) => localStorage.removeItem(k));
+      navigate('/login', { replace: true });
     }
   };
 
-  const menuItems = [
-    { icon: '👤', title: 'Perfil', desc: 'Ver y editar tu información personal y contraseña', path: '/perfil' },
-    { icon: '📝', title: 'Actividades', desc: 'Revisa tareas, evaluaciones y fechas de entrega', path: '/actividades' },
-    { icon: '📚', title: 'Material Académico', desc: 'Descarga guías, videos y recursos de tus cursos', path: '/material' },
-    { icon: '📊', title: 'Reportes', desc: 'Consulta tus calificaciones y progreso académico', path: '/reportes' }
-  ];
+  const menuItems = rol === 'ADMINISTRADOR'
+    ? [
+        { icon: '👤', title: 'Perfil', desc: 'Consulta tu información personal y cambia tu contraseña', path: '/perfil' },
+        { icon: '🛡️', title: 'Administración', desc: 'Gestiona usuarios y roles del sistema', path: '/administracion' },
+      ]
+    : [
+        { icon: '👤', title: 'Perfil', desc: 'Consulta tu información personal y cambia tu contraseña', path: '/perfil' },
+        { icon: '📝', title: 'Actividades', desc: 'Revisa tareas, fechas de entrega y sube tus evidencias', path: '/actividades' },
+        { icon: '📚', title: 'Material Académico', desc: 'Descarga guías y recursos, o compártelos si eres instructor', path: '/material' },
+        { icon: '📊', title: 'Reportes', desc: 'Consulta calificaciones, entregas y progreso académico', path: '/reportes' },
+      ];
 
   return (
     <div style={{ ...styles.body, backgroundImage: `url(${fondoAuditorio})` }}>
-      {/* Capa de oscurecimiento suave para dar legibilidad a los textos sobre la imagen */}
       <div style={styles.overlay}>
-        
-        {/* Navbar */}
         <nav style={styles.navbar}>
           <h1 style={styles.logo}>🎓 Sistema Académico</h1>
           <div style={styles.userInfo}>
             <span>{nombreCompleto}</span>
             <div style={styles.avatar}>{iniciales}</div>
-            <button style={styles.btnLogout} onClick={handleLogout}>Salir</button>
+            <button style={styles.btnLogout} onClick={cerrarSesion}>Salir</button>
           </div>
         </nav>
 
-        {/* Contenido Principal */}
         <div style={styles.container}>
           <div style={styles.welcome}>
-            <h2>Bienvenido, {rolUsuario}</h2>
-            <p>Selecciona una opción para continuar</p>
+            <h2>Bienvenido, {rol === 'INSTRUCTOR' ? 'Instructor' : rol === 'APRENDIZ' ? 'Aprendiz' : 'Usuario'}</h2>
+            <p>{perfil?.nombre_programa || perfil?.email || 'Selecciona una opción para continuar'}</p>
           </div>
 
+          {error && <div style={styles.error}>{error}</div>}
+
+          {resumen && (
+            <div style={styles.stats}>
+              {rol === 'APRENDIZ' ? (
+                <>
+                  <Stat label="Entregas" value={resumen.total_entregas ?? 0} />
+                  <Stat label="Evaluadas" value={resumen.evaluadas ?? 0} />
+                  <Stat label="Promedio" value={resumen.promedio ?? '—'} />
+                </>
+              ) : (
+                <>
+                  <Stat label="Actividades" value={resumen.total_actividades ?? 0} />
+                  <Stat label="Entregas recibidas" value={resumen.total_entregas ?? 0} />
+                  <Stat label="Fichas" value={resumen.total_fichas ?? 0} />
+                </>
+              )}
+            </div>
+          )}
+
           <div style={styles.menuGrid}>
-            {menuItems.map((item, index) => (
-              <div 
-                key={index} 
-                style={styles.card} 
-                onClick={() => navigate(item.path)}
-              >
+            {menuItems.map((item) => (
+              <div key={item.title} style={styles.card} onClick={() => navigate(item.path)}>
                 <div style={styles.cardIcon}>{item.icon}</div>
                 <h3 style={styles.cardTitle}>{item.title}</h3>
                 <p style={styles.cardDesc}>{item.desc}</p>
@@ -76,11 +122,17 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <footer style={styles.footer}>
-          © 2026 Sistema de Aprendizaje Virtual | SENA Bogotá
-        </footer>
-
+        <footer style={styles.footer}>© 2026 Sistema de Aprendizaje Virtual | SENA Bogotá</footer>
       </div>
+    </div>
+  );
+}
+
+function Stat({ label, value }) {
+  return (
+    <div style={styles.stat}>
+      <span style={styles.statValue}>{value}</span>
+      <span style={styles.statLabel}>{label}</span>
     </div>
   );
 }
@@ -92,15 +144,14 @@ const styles = {
     backgroundPosition: 'center',
     backgroundRepeat: 'no-repeat',
     backgroundAttachment: 'fixed',
-    fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif"
+    fontFamily: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
   },
   overlay: {
     minHeight: '100vh',
-    backgroundColor: 'rgba(15, 23, 42, 0.45)', // Oscurecimiento sutil
-    backdropFilter: 'blur(2px)', // Desenfoque suave al fondo
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backdropFilter: 'blur(2px)',
     display: 'flex',
     flexDirection: 'column',
-    justify: 'space-between'
   },
   navbar: {
     background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 100%)',
@@ -112,18 +163,12 @@ const styles = {
     boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
     position: 'sticky',
     top: 0,
-    zIndex: 100
+    zIndex: 100,
+    flexWrap: 'wrap',
+    gap: '10px',
   },
-  logo: {
-    fontSize: '20px',
-    margin: 0,
-    fontWeight: '700'
-  },
-  userInfo: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '15px'
-  },
+  logo: { fontSize: '20px', margin: 0, fontWeight: '700' },
+  userInfo: { display: 'flex', alignItems: 'center', gap: '15px' },
   avatar: {
     width: '40px',
     height: '40px',
@@ -132,9 +177,9 @@ const styles = {
     color: '#667eea',
     display: 'flex',
     alignItems: 'center',
-    justify: 'center',
+    justifyContent: 'center',
     fontWeight: 'bold',
-    fontSize: '16px'
+    fontSize: '16px',
   },
   btnLogout: {
     background: 'rgba(255,255,255,0.2)',
@@ -144,63 +189,54 @@ const styles = {
     color: 'white',
     cursor: 'pointer',
     fontSize: '14px',
-    fontWeight: '600'
+    fontWeight: '600',
   },
-  container: {
-    maxWidth: '1100px',
-    margin: '40px auto',
-    padding: '0 20px',
-    width: '100%'
+  container: { maxWidth: '1100px', margin: '36px auto', padding: '0 20px', width: '100%', boxSizing: 'border-box', flex: 1 },
+  welcome: { textAlign: 'center', marginBottom: '26px', color: 'white', textShadow: '0 2px 8px rgba(0, 0, 0, 0.6)' },
+  error: {
+    background: '#ffe6e6',
+    color: '#b91c1c',
+    padding: '12px 16px',
+    borderRadius: '10px',
+    marginBottom: '20px',
+    fontSize: '14px',
   },
-  welcome: {
-    textAlign: 'center',
-    marginBottom: '40px',
-    color: 'white',
-    textShadow: '0 2px 8px rgba(0, 0, 0, 0.6)'
+  stats: { display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '28px' },
+  stat: {
+    background: 'rgba(255,255,255,0.94)',
+    borderRadius: '14px',
+    padding: '16px 28px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    minWidth: '130px',
+    boxShadow: '0 8px 20px rgba(0,0,0,0.15)',
   },
-  menuGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-    gap: '25px'
-  },
+  statValue: { fontSize: '26px', fontWeight: '800', color: '#4c51bf' },
+  statLabel: { fontSize: '12px', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.6px', fontWeight: '700' },
+  menuGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '25px' },
   card: {
     background: 'rgba(255, 255, 255, 0.94)',
-    padding: '35px 25px',
+    padding: '32px 24px',
     borderRadius: '16px',
     textAlign: 'center',
     cursor: 'pointer',
     boxShadow: '0 8px 25px rgba(0,0,0,0.18)',
-    transition: 'transform 0.2s ease, box-shadow 0.2s ease'
+    transition: 'transform 0.2s ease, box-shadow 0.2s ease',
   },
   cardIcon: {
     width: '70px',
     height: '70px',
-    margin: '0 auto 20px',
+    margin: '0 auto 18px',
     background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
     borderRadius: '20px',
     display: 'flex',
     alignItems: 'center',
-    justify: 'center',
+    justifyContent: 'center',
     fontSize: '35px',
-    boxShadow: '0 6px 15px rgba(102, 126, 234, 0.35)'
+    boxShadow: '0 6px 15px rgba(102, 126, 234, 0.35)',
   },
-  cardTitle: {
-    color: '#1e293b',
-    fontSize: '20px',
-    marginBottom: '10px',
-    fontWeight: '700'
-  },
-  cardDesc: {
-    color: '#64748b',
-    fontSize: '14px',
-    lineHeight: '1.5',
-    margin: 0
-  },
-  footer: {
-    textAlign: 'center',
-    padding: '25px 20px',
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontSize: '14px',
-    textShadow: '0 1px 4px rgba(0, 0, 0, 0.6)'
-  }
+  cardTitle: { color: '#1e293b', fontSize: '19px', marginBottom: '8px', fontWeight: '700' },
+  cardDesc: { color: '#64748b', fontSize: '14px', lineHeight: '1.5', margin: 0 },
+  footer: { textAlign: 'center', padding: '25px 20px', color: 'rgba(255, 255, 255, 0.9)', fontSize: '14px' },
 };
