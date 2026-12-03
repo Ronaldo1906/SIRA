@@ -10,6 +10,7 @@ import Perfil from '../views/Perfil/Perfil';
 import Actividades from '../views/Actividades/Actividades';
 import MaterialAcademico from '../views/Material/MaterialAcademico';
 import Reportes from '../views/Reportes/Reportes';
+import AdminPanel from '../views/Admin/AdminPanel';
 
 export function AppRouter() {
   return (
@@ -27,6 +28,7 @@ export function AppRouter() {
         <Route path="/actividades" element={<Actividades />} />
         <Route path="/material" element={<MaterialAcademico />} />
         <Route path="/reportes" element={<Reportes />} />
+        <Route path="/administracion" element={<AdminPanel />} />
         
         {/* Ruta comodín: redirige cualquier URL no existente a /login */}
         <Route path="*" element={<Navigate to="/login" replace />} />
