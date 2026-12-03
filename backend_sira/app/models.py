@@ -1,9 +1,11 @@
-from sqlalchemy import Column, Integer, String, DateTime, Date, ForeignKey, Text, Numeric, Enum, Boolean
-from sqlalchemy.orm import relationship
 from datetime import datetime
+
+from sqlalchemy import Boolean, Column, Date, DateTime, Enum, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy.orm import relationship
+
 from app.database import Base
- 
- 
+
+
 class Usuario(Base):
     __tablename__ = "Usuario"
  

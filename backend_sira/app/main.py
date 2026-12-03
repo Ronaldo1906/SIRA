@@ -11,7 +11,6 @@ cruzadas entre frontend y backend.
 from __future__ import annotations
 
 import logging
-import shutil
 from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
@@ -22,13 +21,12 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import text
-from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from . import models, schemas
 from .config import settings
-from .database import engine, get_db
 from .core.security import AuthorizationService, PasswordService, TokenService
+from .database import engine, get_db
 from .services.database_migrations import DatabaseMigrationManager
 from .services.file_storage import FileStorageService
 

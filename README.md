@@ -279,3 +279,9 @@ Para un entorno real conviene además: usar bcrypt/Argon2, emitir JWT firmados c
 La organización interna y las responsabilidades de cada capa están documentadas en [`docs/ARCHITECTURE_OOP.md`](docs/ARCHITECTURE_OOP.md). Las clases `PasswordService`, `TokenService`, `AuthorizationService`, `FileStorageService` y `DatabaseMigrationManager` encapsulan seguridad, autorización, archivos y cambios incrementales de esquema sin modificar las rutas públicas de la API.
 
 La documentación de controles, riesgos conocidos y checklist de publicación está en [`docs/SECURITY.md`](docs/SECURITY.md). El detalle de dónde se usa cada mecanismo de inicialización y migración de datos está en [`docs/DATA_MIGRATION.md`](docs/DATA_MIGRATION.md).
+
+## 12. Calidad, errores e integridad de datos
+
+El [Plan de aseguramiento de calidad](docs/QUALITY_ASSURANCE.md) define estándares, puertas de aprobación, métricas y herramientas. La automatización está en [`.github/workflows/quality.yml`](.github/workflows/quality.yml) y la configuración de Ruff en [`pyproject.toml`](pyproject.toml).
+
+El documento [Manejo de errores e integridad referencial](docs/ERROR_HANDLING_DB_INTEGRITY.md) ubica los controles actuales, las relaciones SQL, las consultas de auditoría y las acciones pendientes para considerar el requisito completamente cumplido.

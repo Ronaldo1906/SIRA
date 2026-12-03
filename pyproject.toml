@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 120
+extend-exclude = ["backend_sira/static", "backend_sira/uploads", "frontend_sira/node_modules"]
+
+[tool.ruff.lint]
+select = ["F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]
